@@ -32,7 +32,7 @@ h1,h2{margin:0;font-stretch:112%;font-weight:800;line-height:1.05}h1{font-size:2
   <select id="preset" aria-label="Load a preset"></select>
   <span class="push row">
     <button id="undo" aria-label="Undo">Undo</button><button id="redo" aria-label="Redo">Redo</button>
-    <button id="save">Save</button><button id="open">Open</button><button id="export">Export</button>
+    <button id="mine">My songs</button><button id="export">Export</button>
   </span>
 </header>
 
@@ -60,9 +60,9 @@ h1,h2{margin:0;font-stretch:112%;font-weight:800;line-height:1.05}h1{font-size:2
 #pats button.now{background:var(--hot);border-color:var(--hot);color:#161514}
 #pats button.next{animation:bl .4s steps(2) infinite}@keyframes bl{50%{background:var(--hot);color:#161514}}
 </style>
-<section class="row" aria-label="Patterns">
+<section class="row" id="pt" aria-label="Patterns">
   <div id="pats"></div>
-  <div class="row"><button id="copyP">Copy</button><button id="pasteP" disabled>Paste</button><button id="mode" aria-pressed="false">Song mode</button></div>
+  <div class="row" id="ptools"><button id="copyP">Copy</button><button id="pasteP" disabled>Paste</button><button id="mode" aria-pressed="false">Song mode</button></div>
 </section>
 
 <style>
@@ -106,7 +106,7 @@ h1,h2{margin:0;font-stretch:112%;font-weight:800;line-height:1.05}h1{font-size:2
 </style>
 <section id="ed" class="well" aria-label="Track editor">
   <header class="row"><h2 id="tn"></h2><span class="row push"><button id="solo" aria-pressed="false">Solo</button><button id="vary">Generate</button><button id="left" aria-label="Shift steps left">←</button><button id="right" aria-label="Shift steps right">→</button><button id="clear">Clear</button></span></header>
-  <div id="steps"><div id="pads"></div><div id="roll"></div><div id="lanes"></div></div>
+  <div id="steps"><div id="pads"></div><div id="pg" class="chips"><button data-p="0">Notes 1–8</button><button data-p="1">Notes 9–16</button></div><div id="roll"></div><div id="lk" class="chips"></div><div id="lanes"></div></div>
   <div id="kt" class="kn"></div>
 </section>
 
@@ -119,17 +119,47 @@ h1,h2{margin:0;font-stretch:112%;font-weight:800;line-height:1.05}h1{font-size:2
 
 <style>
 #song{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;max-height:245px;overflow-y:auto;padding:3px}
+#songc{margin-top:10px}
 #song button{width:44px;padding:0;font-weight:700}#song button.now{background:var(--hot);border-color:var(--hot);color:#161514}
 .keys{color:var(--dim);font-size:14px;margin:0;max-width:80ch}
 @media(hover:none){.keys{display:none}}
 </style>
-<section aria-label="Song">
+<section id="sg" aria-label="Song">
   <div class="row"><h2>Song</h2><span id="slen" style="color:var(--dim)"></span><span class="row push"><select id="root" aria-label="Root note"></select><select id="scale" aria-label="Scale"></select></span></div>
   <div id="song"></div>
+  <div class="row" id="songc"><button id="add1"></button><button id="add4"></button><button id="del">Remove last</button><button id="wipe">Clear song</button></div>
 </section>
 <p class="keys">Space plays and stops. 1–8 switch pattern at the next bar. M mutes and S solos the selected track, up and down arrows change track, Ctrl+Z undoes. Double-click a knob to reset it; hold Shift while dragging for fine control. Right-click a lit step for an accent.</p>
 
+<nav id="dock" aria-label="Player and sections">
+  <div><button id="dplay">Play</button><button id="dprev" aria-label="Previous track">‹</button><button id="dt" aria-live="off"></button><button id="dnext" aria-label="Next track">›</button><button id="dundo">Undo</button></div>
+  <div id="tabs"><button data-tab="tracks">Tracks</button><button data-tab="steps">Steps</button><button data-tab="sound">Sound</button><button data-tab="mix">Mix</button><button data-tab="song">Song</button></div>
+</nav>
 <style>
+#dock,.chips{display:none}
+/* Phone: one job per tab, player and selected track always under the thumb, targets of 44px or more where a step allows it */
+@media(max-width:600px){
+main{display:flex;flex-direction:column;gap:10px;padding:10px 12px 148px}
+#dock{display:grid;gap:6px;position:fixed;inset:auto 0 0;z-index:4;background:var(--well);color:var(--pale);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+#dock>div{display:grid;grid-template-columns:92px 44px minmax(0,1fr) 44px 60px;gap:6px}#dock #tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#dock button{min-height:48px;padding:0;background:#2b2927;border-color:#45413d;color:var(--pale)}#dock #dplay{background:var(--hot);border:0;color:#161514;font-size:18px;font-weight:800}
+#dock #dt{font-weight:700;font-size:16px;line-height:1.15;overflow:hidden;font-variant-numeric:tabular-nums}#dock #dt.v{background:var(--pale);color:#161514}#dock #dprev,#dock #dnext{font-size:24px}
+#dock #tabs button{background:none;border:0;border-radius:4px;color:var(--soft);font-size:15px;font-weight:600}#dock #tabs button[aria-current=true]{background:var(--pale);color:#161514}
+#play,#scope,.keys,#ed header h2,#undo,#redo{display:none}#bar{grid-template-columns:minmax(0,1fr)}#tempo{justify-content:center}#bpm{font-size:38px;height:44px}#tempo small{margin-top:-8px}
+#pt{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0;margin:-6px 0}#pats{flex:1 1 100%;gap:4px}#pats button{min-height:46px}#ptools{width:100%}#ptools button{flex:1;padding:0 6px}
+body:not([data-tab=tracks]) :is(header:not(#ed header),#bar,#grid),body:not([data-tab=mix]) #fx,body:not([data-tab=song]) :is(#sg,#ptools),body:not([data-tab=steps]):not([data-tab=sound]) #ed,body[data-tab=sound] :is(#steps,#ed header),body[data-tab=steps] #kt{display:none}
+#grid{padding:6px;gap:2px}.tr{grid-template-columns:44px 82px minmax(0,1fr)}.tr>button{min-height:44px}.cells{cursor:pointer}.cells .c{height:38px;min-height:38px}
+#ed{padding:10px;gap:12px}.ed-n #pads,#pads{display:grid;gap:4px}#pads .c{height:54px;border-radius:4px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 8px}#pg{grid-template-columns:1fr 1fr}.chips button{padding:0 4px;font-size:15px;background:#2b2927;border-color:#55514c}.chips button[aria-pressed=true]{background:var(--pale);color:#161514}
+#ed:not(.ed-n) #pg{display:none}
+#roll{touch-action:auto;margin:0}.rr{grid-template-columns:34px minmax(0,1fr)!important;height:30px;line-height:30px}.rr>div{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;touch-action:none}.n{height:28px;border-radius:3px}
+#roll.p0 .n:nth-child(n+9),#roll.p1 .n:nth-child(-n+8){display:none}
+.lane{display:none;margin:0}.lane.act{display:block}.lane>span{display:none}.lane>div{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.bar,.bar.t{height:58px;border-radius:4px}.bar.t{height:46px}.bar b{font-size:15px}
+#kt,#fx .kn{gap:18px 4px}.k svg{width:62px;height:62px}
+#song{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-height:none;padding:0}#song button{width:auto}#songc button{flex:1 0 40%}#sg .push{margin:0;width:100%}#sg select{flex:1}
+#toast{bottom:138px}dialog #toast{bottom:20px}
+}
+@media(max-width:600px) and (max-width:374px){#dock>div{grid-template-columns:76px 40px minmax(0,1fr) 40px 52px}}
 dialog{border:0;border-radius:6px;background:var(--bg);color:var(--ink);padding:20px;width:min(420px,calc(100vw - 32px))}dialog::backdrop{background:#000a}
 dialog p{margin:10px 0}dialog .row{margin-top:14px}dialog label{display:flex;gap:10px;align-items:center;min-height:44px}
 progress{width:100%;accent-color:var(--hot);height:14px}
@@ -143,6 +173,23 @@ progress{width:100%;accent-color:var(--hot);height:14px}
   <label><input type="radio" name="w" value="song"> <span id="wsong">Whole song</span></label>
   <progress id="prog" max="1" value="0" hidden></progress>
   <div class="row"><button id="go">Export</button><button id="no">Close</button></div>
+</dialog>
+<style>
+#lib{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#lib h3{margin:22px 0 4px;font-size:16px;font-weight:700}#lib input,#lib textarea{width:100%;min-height:44px;border:1px solid var(--edge);border-radius:4px;background:var(--key);padding:9px 12px;font-size:16px}
+#lib textarea{height:76px;resize:vertical;font-family:inherit;color:inherit;display:block}#lib form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+#list{display:grid;gap:6px;margin:0;padding:0;list-style:none}#list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+#list b{display:block;overflow-wrap:anywhere;line-height:1.2}#list small{font-size:13px;color:var(--dim)}#lib p{color:var(--dim);font-size:14px}
+</style>
+<dialog id="lib" aria-labelledby="lh"><h2 id="lh">My songs</h2>
+  <form id="sform"><input id="sname" maxlength="40" aria-label="Song name" autocomplete="off"><button id="skeep">Save</button></form>
+  <p>Saved in this browser, on this device only.</p>
+  <ul id="list"></ul>
+  <h3>Share or back up</h3>
+  <p>A song code is plain text. Send it to anyone, or paste one here to open it.</p>
+  <textarea id="code" aria-label="Song code" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Paste a song code"></textarea>
+  <div class="row"><button id="copyc">Copy this song</button><button id="openc">Open pasted code</button></div>
+  <div class="row"><button id="save">Save as file</button><button id="open">Open file</button><button id="lno" class="push">Close</button></div>
 </dialog>
 <div id="toast" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -989,7 +1036,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S) 
 function commit() { // call after each finished gesture
   const j = JSON.stringify(S); if (j === mark) return; past.push(mark); if (past.length > 80) past.shift(); future = []; mark = j; hist(); store();
 }
-const hist = () => { $('undo').disabled = !past.length; $('redo').disabled = !future.length; };
+const hist = () => { $('undo').disabled = $('dundo').disabled = !past.length; $('redo').disabled = !future.length; };
 function step1(from, to) { if (!from.length) return; to.push(mark); mark = from.pop(); const k = S; S = JSON.parse(mark); S.sel = k.sel; S.pat = k.pat; S.mode = k.mode; send({ t: 'state', s: S }); draw(); hist(); store(); }
 function load(s) {
   S = s; if (S.mode === 'song' && S.song.length) { S.pat = live = S.song[0]; song = 0; queued = -1; }
@@ -1024,9 +1071,10 @@ function heard(m) {
   const late = clamp((ctx.outputLatency || ctx.baseLatency || .02) * 1000, 0, 400);
   setTimeout(() => { if (!playing) return; if (m.pat !== live || m.sp !== song || queued === m.pat) { live = m.pat; song = m.sp; if (S.mode === 'song' || queued === m.pat) { queued = -1; if (view !== live) { view = S.pat = live; drawPattern(); } } heads(); } playhead(m.pos); }, late);
 }
+const face = t => { $('play').textContent = $('dplay').textContent = t; };
 async function toggle() {
-  if (playing) { playing = false; queued = -1; send({ t: 'stop' }); playhead(-1); $('play').textContent = 'Play'; heads(); return; }
-  playing = true; $('play').textContent = 'Stop'; await audio(); if (!playing) return; live = S.mode === 'song' && S.song.length ? S.song[0] : S.pat; song = 0; send({ t: 'play' }); heads(); requestAnimationFrame(frame);
+  if (playing) { playing = false; queued = -1; send({ t: 'stop' }); playhead(-1); face('Play'); heads(); return; }
+  playing = true; face('Stop'); await audio(); if (!playing) return; live = S.mode === 'song' && S.song.length ? S.song[0] : S.pat; song = 0; if (S.mode === 'song' && view !== live) { view = S.pat = live; drawPattern(); } send({ t: 'play' }); heads(); requestAnimationFrame(frame);
 }
 async function hear(tr, vel, n, d = 0) { if (playing) return; await audio(); send({ t: 'hit', tr, v: vel, n, d }); quiet = 0; requestAnimationFrame(frame); }
 
@@ -1058,7 +1106,7 @@ $('grid').addEventListener('click', e => {
   const r = e.target.closest('.tr'); if (!r) return; const i = +r.dataset.t;
   if (e.target.closest('.mu')) { set(['tr', i, 'mute'], S.tr[i].mute ? 0 : 1); mutes(); commit(); }
   else if (e.target.closest('.nm')) { if (S.sel === i || !phone.matches) hear(i, .9, 0); select(i); }
-  else if (phone.matches) select(i);
+  else if (phone.matches) { select(i); tab('steps'); }
 });
 function mutes() { const solo = S.tr.some(t => t.solo); rows.forEach((r, i) => { const t = S.tr[i]; r.querySelector('.mu').setAttribute('aria-pressed', !!t.mute); r.classList.toggle('off', !!t.mute || (solo && !t.solo)); }); $('solo').setAttribute('aria-pressed', !!S.tr[S.sel].solo); }
 let lit = [];
@@ -1077,11 +1125,11 @@ function knob(d, path) {
   el.innerHTML = `<svg viewBox="0 0 54 54" fill="none" stroke-width="4"><path class="tk" d="${arcD(0, 1)}"/><path class="ar"/><circle cx="27" cy="27" r="15"/><path class="pt" stroke-width="3"/></svg><span>${label}</span><output></output>`;
   const ar = el.querySelector('.ar'), pt = el.querySelector('.pt'), out = el.querySelector('output'), mid = (d[0] === 'pan' || d[0] === 'filter' || d[0] === 'oct') ? .5 : 0;
   const show = () => { const v = get(), q = n ? Math.round(v * (n - 1)) / (n - 1) : v; ar.setAttribute('d', arcD(mid, q)); pt.setAttribute('d', `M${arc(q, 6)}L${arc(q, 14)}`); out.textContent = fmt(fn(v)); el.setAttribute('aria-valuenow', Math.round(v * 100)); el.setAttribute('aria-valuetext', out.textContent); };
-  const to = v => { v = clamp(v, 0, 1); if (mid && !n && Math.abs(v - .5) < .012) v = .5; set(path, v); show(); };
+  const to = v => { v = clamp(v, 0, 1); if (mid && !n && Math.abs(v - .5) < .012) v = .5; set(path, v); show(); if (turning) read(`${label} ${out.textContent}`); };
   let y0, x0, v0, id = null;
   el.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; el.setPointerCapture(id); y0 = e.clientY; x0 = e.clientX; v0 = get(); turning = 1; el.focus({ preventScroll: true }); e.preventDefault(); });
   el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const k = e.shiftKey ? 900 : 170; v0 += (y0 - e.clientY + (e.clientX - x0) * .5) / k; y0 = e.clientY; x0 = e.clientX; v0 = clamp(v0, 0, 1); to(v0); });
-  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { if (id !== null) { id = null; turning = 0; if (n) set(path, Math.round(get() * (n - 1)) / (n - 1)); commit(); } });
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { if (id !== null) { id = null; turning = 0; read(); if (n) set(path, Math.round(get() * (n - 1)) / (n - 1)); commit(); } });
   el.addEventListener('dblclick', () => { to(def); commit(); });
   el.addEventListener('wheel', e => { if (document.activeElement !== el) return; e.preventDefault(); to(get() - Math.sign(e.deltaY) * (n ? 1 / (n - 1) : e.shiftKey ? .004 : .02)); clearTimeout(el.w); el.w = setTimeout(commit, 400); }, { passive: false });
   el.addEventListener('keydown', e => { const s = n ? 1 / (n - 1) : e.shiftKey ? .005 : .02, k = { ArrowUp: s, ArrowRight: s, ArrowDown: -s, ArrowLeft: -s, PageUp: .1, PageDown: -.1 }[e.key]; if (k) to(get() + k); else if (e.key === 'Home') to(0); else if (e.key === 'End') to(1); else return; e.preventDefault(); e.stopPropagation(); commit(); });
@@ -1089,23 +1137,38 @@ function knob(d, path) {
 }
 const VOL = ['vol', 'Volume', .5, v => v, x => Math.round(x * 100) + '%'], SW = ['swing', 'Swing', 0, v => v, x => Math.round(50 + x * 25) + '%'];
 
+/* ---------- phone: tabs and the always-visible player ---------- */
+const read = t => { $('dt').textContent = t || TRACKS[S.sel].name; $('dt').classList.toggle('v', !!t); };
+const seenAt = {}; let tabNow = 'tracks';
+function tab(t) { seenAt[tabNow] = scrollY; tabNow = document.body.dataset.tab = t; [...$('tabs').children].forEach(b => b.setAttribute('aria-current', b.dataset.tab === t)); if (phone.matches) scrollTo(0, seenAt[t] || 0); }
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.tab); }; tab('tracks');
+$('dplay').onclick = () => toggle(); $('dundo').onclick = () => $('undo').click();
+$('dprev').onclick = () => select((S.sel + NT - 1) % NT); $('dnext').onclick = () => select((S.sel + 1) % NT); $('dt').onclick = () => hear(S.sel, .9, 0);
+
 /* ---------- track editor ---------- */
 const LANES = [['Level', 1], ['Chance', 2], ['Dirt', 6], ['Repeat', 3], ['Slide', 5]];
 let rollRows = [], laneEls = [];
 function select(i) { S.sel = i; editor(); }
 function rowNotes() { const sc = SCALES[S.scale], a = []; for (let o = 0; o < 24; o += 12) sc.forEach(n => a.push(n + o)); a.push(24); T(S.sel).s.forEach(s => { if (s[0] && !a.includes(s[4])) a.push(s[4]); }); return a.sort((x, y) => y - x); }
 function editor() {
-  const i = S.sel, t = TRACKS[i]; rows.forEach((r, k) => r.classList.toggle('sel', k === i)); $('tn').textContent = t.name; $('ed').classList.toggle('ed-n', !!t.synth);
+  const i = S.sel, t = TRACKS[i]; rows.forEach((r, k) => r.classList.toggle('sel', k === i)); $('tn').textContent = t.name; read(); $('ed').classList.toggle('ed-n', !!t.synth);
   const kt = $('kt'); kt.replaceChildren(knob(VOL, ['tr', i, 'vol']), ...t.p.map(d => knob(d, ['tr', i, 'p', d[0]])));
-  $('pads').innerHTML = t.synth ? '' : A({ length: 16 }, (_, j) => cell(i, j)).join(''); pads = [...$('pads').children]; steps(); mutes();
+  $('pads').innerHTML = A({ length: 16 }, (_, j) => cell(i, j)).join(''); pads = [...$('pads').children]; steps(); mutes();
 }
 function steps() {
   const i = S.sel, t = TRACKS[i]; pads.forEach((c, j) => paint(c, i, j)); rollRows = t.synth ? rowNotes() : [];
   $('roll').innerHTML = rollRows.map(n => `<div class="rr${n % 12 ? '' : ' root'}"><span>${NOTES[(S.root + n) % 12]}${Math.floor((t.base + S.root + n) / 12) - 1}</span><div>${A({ length: 16 }, (_, j) => `<span class="n" data-n="${n}" data-j="${j}"></span>`).join('')}</div></div>`).join('');
   $('lanes').innerHTML = LANES.filter(l => l[1] !== 5 || (t.synth && t.id !== 'stab')).map(([l, k]) => `<div class="lane" data-k="${k}"><span>${l}</span><div>${A({ length: 16 }, (_, j) => `<span class="bar${k > 2 && k < 6 ? ' t' : ''}" data-j="${j}"><i></i><b></b></span>`).join('')}</div></div>`).join('') +
     `<div class="lane" data-k="len"><span>Length</span><div>${A({ length: 16 }, (_, j) => `<span class="bar t" data-j="${j}"><i></i><b>${j + 1}</b></span>`).join('')}</div></div><div class="lane" data-k="bars" title="Which bars of a 16-bar phrase this track plays in"><span>Bars</span><div>${A({ length: 16 }, (_, j) => `<span class="bar t" data-j="${j}"><i></i><b>${j + 1}</b></span>`).join('')}</div></div>`;
-  laneEls = [...document.querySelectorAll('.lane')].map(l => [l.dataset.k, [...l.lastElementChild.children]]); for (let j = 0; j < 16; j++) lanes1(j);
+  chips(); laneEls = [...document.querySelectorAll('.lane')].map(l => [l.dataset.k, [...l.lastElementChild.children]]); for (let j = 0; j < 16; j++) lanes1(j);
 }
+let laneSel = '1', page = 0;
+function chips() {
+  const all = [...document.querySelectorAll('.lane')]; if (!all.some(l => l.dataset.k === laneSel)) laneSel = '1';
+  $('lk').replaceChildren(...all.map(l => { const b = document.createElement('button'); b.textContent = l.firstElementChild.textContent; b.setAttribute('aria-pressed', l.dataset.k === laneSel); b.onclick = () => { laneSel = l.dataset.k; chips(); }; l.classList.toggle('act', l.dataset.k === laneSel); return b; }));
+  $('roll').className = 'p' + page; [...$('pg').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === page));
+}
+$('pg').onclick = e => { const b = e.target.closest('button'); if (b) { page = +b.dataset.p; chips(); } };
 function lanes1(j) {
   const t = T(S.sel), s = t.s[j];
   for (const [k, b] of laneEls) { const el = b[j], f = el.firstChild; let h = 0, on = s[0];
@@ -1119,21 +1182,21 @@ const rollAt = e => { const n = document.elementFromPoint(e.clientX, e.clientY)?
   if (rl === null) rl = same ? 0 : 1; if (rl ? same : !same) return; s[0] = rl; if (rl) s[4] = v; put(S.sel, j, s); if (rl) hear(S.sel, s[1], v); };
 $('roll').addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); rl = null; rollAt(e); rl ??= 1; ln = null; rolling = 1; });
 let rolling = 0, ln = null;
-$('lanes').addEventListener('pointerdown', e => { const l = e.target.closest('.lane'), b = e.target.closest('.bar'); if (!l || !b || e.button) return; e.preventDefault(); const k = l.dataset.k; ln = { k, bars: laneEls.find(x => x[0] === k)[1], seen: new Set() }; laneAt(e); });
+$('lanes').addEventListener('pointerdown', e => { const l = e.target.closest('.lane'), b = e.target.closest('.bar'); if (!l || !b || e.button) return; e.preventDefault(); const k = l.dataset.k; ln = { k, bars: laneEls.find(x => x[0] === k)[1], seen: new Set(), row: phone.matches ? +b.dataset.j >> 3 : 0 }; laneAt(e); });
 function laneAt(e) {
-  const r0 = ln.bars[0].getBoundingClientRect(), r9 = ln.bars[15].getBoundingClientRect(), j = clamp(Math.floor((e.clientX - r0.left) / (r9.right - r0.left) * 16), 0, 15), i = S.sel;
+const n = phone.matches ? 8 : 16, f = ln.row * n, r0 = ln.bars[f].getBoundingClientRect(), r9 = ln.bars[f + n - 1].getBoundingClientRect(), j = f + clamp(Math.floor((e.clientX - r0.left) / (r9.right - r0.left) * n), 0, n - 1), i = S.sel;
   if (ln.k === 'bars') { if (ln.seen.has(j)) return; ln.seen.add(j); const m = T(i).b; ln.v ??= m >> j & 1 ? 0 : 1; set(['pats', view, 't', i, 'b'], ln.v ? m | 1 << j : m & ~(1 << j)); for (let q = 0; q < 16; q++) lanes1(q); return; }
   if (ln.k === 'len') { if (T(i).len !== j + 1) { set(['pats', view, 't', i, 'len'], j + 1); for (let q = 0; q < 16; q++) { paint(cells[i][q], i, q); if (pads[q]) paint(pads[q], i, q); lanes1(q); } } return; }
   const s = T(i).s[j].slice(), k = +ln.k;
   if (k > 2 && k < 6) { if (ln.seen.has(j)) return; ln.seen.add(j); if (k === 3) s[3] = s[3] % 4 + 1; else { ln.v ??= s[5] ? 0 : 1; s[5] = ln.v; } }
-  else { let v = Math.round(clamp((r0.bottom - e.clientY) / r0.height, 0, 1) * 20) / 20; s[k] = k === 1 ? Math.max(.1, v) : v; }
+  else { let v = Math.round(clamp((r0.bottom - e.clientY) / r0.height, 0, 1) * 20) / 20; s[k] = k === 1 ? Math.max(.1, v) : v; read(`${LANES.find(l => l[1] === k)[0]} ${pct(s[k])}`); }
   put(i, j, s);
 }
 addEventListener('pointermove', e => { if (rolling) rollAt(e); else if (ln) laneAt(e); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (rolling || ln) { rolling = 0; ln = null; rl = null; commit(); } });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (rolling || ln) { rolling = 0; ln = null; rl = null; read(); commit(); } });
 
 const track = t => { t.b ??= T(S.sel).b; set(['pats', view, 't', S.sel], t); drawPattern(); commit(); };
-$('clear').onclick = () => track({ len: 16, s: A({ length: 16 }, step) });
+$('clear').onclick = () => { track({ len: 16, s: A({ length: 16 }, step) }); toast(`${TRACKS[S.sel].name} cleared. Undo brings it back.`); };
 const shift = d => { const t = clone(T(S.sel)), a = t.s.slice(0, t.len); t.s = [...a.map((_, j) => a[(j + d + t.len) % t.len]), ...t.s.slice(t.len)]; track(t); };
 $('left').onclick = () => shift(1); $('right').onclick = () => shift(-1);
 $('solo').onclick = () => { set(['tr', S.sel, 'solo'], S.tr[S.sel].solo ? 0 : 1); mutes(); commit(); };
@@ -1171,10 +1234,13 @@ $('copyP').onclick = () => { clip = clone(S.pats[view]); $('pasteP').disabled = 
 $('pasteP').onclick = () => { set(['pats', view], clone(clip)); drawPattern(); commit(); };
 $('mode').onclick = () => { set(['mode'], S.mode === 'song' ? 'loop' : 'song'); if (playing) send({ t: 'set', p: ['pat'], v: S.pat = live }); queued = -1; heads(); store(); };
 function songUI() {
-  $('song').innerHTML = S.song.map((p, i) => `<button data-i="${i}" aria-label="Bar ${i + 1}, pattern ${L(p)}">${L(p)}</button>`).join('') + '<button id="add" aria-label="Add a bar">+</button>' + (S.song.length ? '<button id="del" aria-label="Remove the last bar">−</button>' : '');
-  const sec = S.song.length * 240 / S.bpm; $('slen').textContent = `${S.song.length} bars, ${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}. Tap a bar to change its pattern.`; $('wsong').textContent = `Whole song, ${S.song.length} bars`; heads();
+  $('song').innerHTML = S.song.map((p, i) => `<button data-i="${i}" aria-label="Bar ${i + 1}, pattern ${L(p)}">${L(p)}</button>`).join('');
+  $('add1').textContent = `Add ${L(view)}`; $('add4').textContent = `Add ${L(view)} for 4 bars`; $('add1').disabled = $('add4').disabled = S.song.length >= 256; $('del').disabled = $('wipe').disabled = !S.song.length;
+  const sec = S.song.length * 240 / S.bpm; $('slen').textContent = `${S.song.length} bars, ${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}. Tap a bar to change its pattern.`; if (!S.song.length) $('slen').textContent = 'Empty. Choose a pattern above, then add it.'; $('wsong').textContent = `Whole song, ${S.song.length} bars`; heads();
 }
-$('song').onclick = e => { const b = e.target.closest('button'); if (!b) return; let a = S.song.slice(); if (b.id === 'add') { if (a.length < 256) a.push(view); } else if (b.id === 'del') a.pop(); else a[b.dataset.i] = (a[b.dataset.i] + 1) % 8; set(['song'], a); songUI(); commit(); };
+const songTo = v => { set(['song'], v.slice(0, 256)); songUI(); commit(); };
+$('song').onclick = e => { const b = e.target.closest('button'); if (b) songTo(S.song.map((p, i) => i === +b.dataset.i ? (p + 1) % 8 : p)); };
+$('add1').onclick = () => songTo([...S.song, view]); $('add4').onclick = () => songTo([...S.song, view, view, view, view]); $('del').onclick = () => songTo(S.song.slice(0, -1)); $('wipe').onclick = () => { songTo([]); toast('Song cleared. Undo brings it back.'); };
 
 /* ---------- settings, effects ---------- */
 $('root').innerHTML = NOTES.map((n, i) => `<option value="${i}">${n}</option>`).join(''); $('scale').innerHTML = Object.keys(SCALES).map(n => `<option>${n}</option>`).join('');
@@ -1200,7 +1266,7 @@ function frame() {
 const ro = new ResizeObserver(() => { if (!running) scope(false); }); ro.observe(cv);
 
 /* ---------- save, open, export ---------- */
-let tt; const toast = (m, hold = 2600) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), hold); };
+let tt; const toast = (m, hold = 2600) => { const t = $('toast'); (document.querySelector('dialog[open]') || document.querySelector('main')).append(t); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), hold); };
 let dl = null; window.claude?.use?.('downloads').then(d => dl = d, () => {});
 async function give(filename, data) {
   if (dl) { try { await dl.save({ filename, data }); return true; } catch (e) { toast('The file was not saved'); return false; } }
@@ -1208,7 +1274,37 @@ async function give(filename, data) {
 }
 $('save').onclick = () => give('betong-' + S.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.json', new Blob([JSON.stringify(S)], { type: 'application/json' }));
 $('open').onclick = () => $('file').click();
-$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let s = null; try { s = sane(JSON.parse(await f.text())); } catch {} if (!s) return toast('That file is not a Betong project'); load(s); commit(); toast(`Opened ${s.name}`); };
+/* a song as short text: only the steps that differ from an empty one */
+const r4 = v => Math.round(v * 1e4) / 1e4, r4all = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r4(v)])), EMPTY = step();
+const encode = s => 'betong:' + JSON.stringify({ name: s.name, bpm: s.bpm, swing: r4(s.swing), root: s.root, scale: s.scale, mode: s.mode, song: s.song.map(L).join(''), fx: Object.fromEntries(FX.map(f => [f.id, r4all(s.fx[f.id])])),
+  tracks: Object.fromEntries(TRACKS.map((t, i) => [t.id, { vol: r4(s.tr[i].vol), mute: s.tr[i].mute, solo: s.tr[i].solo, ...r4all(s.tr[i].p) }])),
+  patterns: s.pats.map(p => Object.fromEntries(p.t.map((t, i) => [TRACKS[i].id, { len: t.len, bars: t.b, steps: t.s.map((c, j) => [j, ...c.map(r4)]).filter(c => c.slice(1).some((v, q) => v !== EMPTY[q])) }]).filter(([, t]) => t.len !== 16 || t.bars !== 65535 || t.steps.length))) });
+function decode(text) {
+  text = String(text).replace(/[\u201c\u201d]/g, '"'); let x; try { x = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { return null; }
+  if (!x || !Array.isArray(x.patterns)) return sane(x); // a full project file
+  return sane({ ...x, song: [...String(x.song || '')].map(c => c.charCodeAt(0) - 65), tr: TRACKS.map(t => { const q = x.tracks?.[t.id]; return q && { vol: q.vol, mute: q.mute, solo: q.solo, p: q }; }),
+    pats: x.patterns.map(p => ({ t: TRACKS.map(t => { const q = p?.[t.id], s = A({ length: 16 }, step); (q?.steps || []).forEach(c => { if (s[c[0]]) s[c[0]] = c.slice(1); }); return { len: q?.len, b: q?.bars, s }; }) })) });
+}
+/* library in this browser */
+const LIB = 'betong-songs';
+const shelf = () => { try { const v = JSON.parse(localStorage.getItem(LIB)); return Array.isArray(v) ? v.filter(x => x && typeof x.name === 'string' && typeof x.code === 'string') : []; } catch { return []; } };
+const shelve = v => { try { localStorage.setItem(LIB, JSON.stringify(v)); return true; } catch { toast('This browser would not save it. Copy the song code instead.', 5000); return false; } };
+const typed = () => $('sname').value.trim().slice(0, 40) || 'Untitled';
+const verb = () => { $('skeep').textContent = shelf().some(x => x.name === typed()) ? 'Replace' : 'Save'; };
+function shelfUI() {
+  const v = shelf().sort((x, y) => y.at - x.at); $('list').replaceChildren(...v.map(x => {
+    const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), w = document.createElement('small'), o = document.createElement('button'), k = document.createElement('button');
+    b.textContent = x.name; w.textContent = `${x.bpm} BPM, ${new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`; d.append(b, w); o.textContent = 'Open'; o.setAttribute('aria-label', `Open ${x.name}`); k.textContent = 'Delete'; k.setAttribute('aria-label', `Delete ${x.name}`);
+    o.onclick = () => openSong(x.code); k.onclick = () => { if (!k.sure) { k.sure = 1; k.textContent = 'Sure?'; setTimeout(() => { k.sure = 0; k.textContent = 'Delete'; }, 3000); return; } if (shelve(shelf().filter(y => y.name !== x.name))) shelfUI(); };
+    li.append(d, o, k); return li; })); verb();
+}
+function openSong(text) { const s = decode(text); if (!s) return toast('That is not a Betong song'); s.sel = S.sel; $('lib').close(); load(s); commit(); toast(`Opened ${s.name}. Undo brings the last one back.`, 4000); }
+$('mine').onclick = () => { $('sname').value = S.name; $('code').value = ''; shelfUI(); $('lib').showModal(); };
+$('sname').oninput = verb; $('lno').onclick = () => $('lib').close();
+$('sform').onsubmit = e => { e.preventDefault(); S.name = typed(); mark = JSON.stringify(S); keep(); if (shelve([...shelf().filter(x => x.name !== S.name), { name: S.name, bpm: S.bpm, at: Date.now(), code: encode(S) }])) { shelfUI(); toast(`Saved ${S.name}`); } };
+$('copyc').onclick = async () => { const t = $('code'); S.name = typed(); t.value = encode(S); try { await navigator.clipboard.writeText(t.value); toast('Song code copied'); } catch { t.focus(); t.select(); toast('Press and hold the text to copy it', 4000); } };
+$('openc').onclick = () => $('code').value.trim() ? openSong($('code').value) : toast('Paste a song code first');
+$('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; let s = null; try { s = await f.text(); } catch {} openSong(s || ''); };
 let job = 0, done = null;
 $('export').onclick = () => { done = null; $('go').textContent = 'Export'; $('go').disabled = false; $('prog').hidden = true; if (S.pats[view].t.some(t => t.b !== 65535)) document.querySelector('[name=w][value="16"]').checked = true; $('dlg').showModal(); };
 $('dlg').addEventListener('close', () => { job++; }); $('no').onclick = () => $('dlg').close();
@@ -1226,7 +1322,7 @@ $('go').onclick = async () => {
 /* ---------- keys, presets, start ---------- */
 $('play').onclick = toggle; $('undo').onclick = () => step1(past, future); $('redo').onclick = () => step1(future, past);
 addEventListener('keydown', e => {
-  if (e.target.matches('input,select') || $('dlg').open) return; const k = e.key.toLowerCase();
+  if (e.target.matches('input,select,textarea') || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? step1(future, past) : step1(past, future); return; } if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); step1(future, past); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); } else if (k >= '1' && k <= '8') go(k - 1); else if (k === 'm') { set(['tr', S.sel, 'mute'], S.tr[S.sel].mute ? 0 : 1); mutes(); commit(); } else if (k === 's') $('solo').click(); else if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); select((S.sel + (k === 'arrowdown' ? 1 : NT - 1)) % NT); }
@@ -1234,7 +1330,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === ' ' && e.target.matches('button')) e.preventDefault(); }); // space is play, not a second click
 $('preset').innerHTML = '<option value="">Presets</option>' + [['Dirt and drift', 4], ['Dialogue', 3], ['Less is more', 2], ['Built on process', 1], ['Straight to the floor', 0]].map(([g, d]) => `<optgroup label="${g}">${PRESETS.map((p, i) => (p.deep || 0) === d ? `<option value="${i}">${p.name}</option>` : '').join('')}</optgroup>`).join('') + '<option value="new">Empty project</option>';
 $('preset').onchange = e => { const v = e.target.value; if (v === '') return; let s = build(PRESETS[v === 'new' ? 0 : +v]); if (v === 'new') { s.name = 'Untitled'; s.pats = A({ length: 8 }, blankPat); s.song = []; } s.sel = S.sel; s.mode = v === 'new' ? 'loop' : s.mode; load(s); commit(); e.target.value = ''; e.target.blur(); toast(v === 'new' ? 'Empty project. Undo brings the last one back.' : PRESETS[+v].about ? `${s.name}. ${PRESETS[+v].about}` : `${s.name}, ${s.bpm} BPM`, 6500); };
-function drawPattern() { for (let i = 0; i < NT; i++) for (let j = 0; j < 16; j++) paint(cells[i][j], i, j); steps(); heads(); }
+function drawPattern() { songUI(); for (let i = 0; i < NT; i++) for (let j = 0; j < 16; j++) paint(cells[i][j], i, j); steps(); heads(); }
 function draw() { $('bpm').value = S.bpm; $('root').value = S.root; $('scale').value = S.scale; for (let i = 0; i < NT; i++) for (let j = 0; j < 16; j++) paint(cells[i][j], i, j); editor(); fxUI(); songUI(); }
 function start(d) { let s = d && sane(d); if (!s) try { s = sane(JSON.parse(localStorage.getItem(KEY))); } catch {} S = s || build(PRESETS[0]); view = live = S.pat; mark = JSON.stringify(S); draw(); hist(); scope(false); }
 const hot = window.claude?.hot; hot?.snapshot?.(() => S); hot?.ready ? hot.ready(start) : start(hot?.data);
